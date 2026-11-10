@@ -1,0 +1,90 @@
+name: Link issue to InNoHassle project
+
+on:
+  issues:
+    types:
+      - opened
+      - reopened
+      - transferred
+
+env:
+  # Fallback value used when the issue title has no "[Service Name]" prefix.
+  DEFAULT_SERVICE_NAME: Sport
+
+jobs:
+  add-to-project:
+    name: Add issue to project
+    if: github.repository_owner == 'one-zero-eight' # Do not run in forks
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write # required to set the org-level issue field with GITHUB_TOKEN
+    steps:
+      - uses: actions/add-to-project@v2.0.1
+        with:
+          project-url: https://github.com/orgs/one-zero-eight/projects/4
+          github-token: ${{ secrets.ACTIONS_PAT_PROJECTS }}
+
+      - name: Set "Service" field
+        env:
+          PROJECTS_TOKEN: ${{ secrets.ACTIONS_PAT_PROJECTS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # Organization-level issue field that should be populated.
+          service_field_name=Service
+
+          org="$GITHUB_REPOSITORY_OWNER"
+          repo="$GITHUB_REPOSITORY"
+          number=$(jq -r '.issue.number' "$GITHUB_EVENT_PATH")
+          title=$(jq -r '.issue.title' "$GITHUB_EVENT_PATH")
+
+          # "[Sport] Fix standings" -> "Sport"; no prefix -> default
+          service="$DEFAULT_SERVICE_NAME"
+          if [[ $title =~ ^\[([^]]+)\] ]]; then
+            from_title=${BASH_REMATCH[1]}
+            from_title=${from_title#"${from_title%%[![:space:]]*}"} # trim left
+            from_title=${from_title%"${from_title##*[![:space:]]}"} # trim right
+            [[ -n $from_title ]] && service=$from_title
+          fi
+          echo "Resolved service: '$service'"
+
+          # The numeric field ID is only discoverable at the organization level,
+          # which GITHUB_TOKEN cannot read -> resolve it with the projects PAT.
+          if ! fields=$(GH_TOKEN="$PROJECTS_TOKEN" gh api "orgs/$org/issue-fields" \
+                          -H "X-GitHub-Api-Version: 2026-03-10"); then
+            echo "::warning::Cannot list organization issue fields — the projects token needs 'read:org' (classic) or 'Issue Fields: read' (fine-grained). Skipping."
+            exit 0
+          fi
+
+          field_id=$(jq -r --arg n "$service_field_name" \
+                       '.[] | select(.name == $n) | .id' <<< "$fields")
+          if [[ -z $field_id ]]; then
+            echo "::warning::Organization '$org' has no issue field named '$service_field_name'. Skipping."
+            exit 0
+          fi
+
+          if ! jq -e --arg n "$service_field_name" --arg v "$service" \
+                 '.[] | select(.name == $n) | (.options // []) | any(.name == $v)' \
+                 <<< "$fields" > /dev/null; then
+            echo "::warning::'$service' is not an option of '$service_field_name'. Known options: $(jq -r --arg n "$service_field_name" '.[] | select(.name == $n) | (.options // []) | map(.name) | join(", ")' <<< "$fields")"
+            exit 0
+          fi
+
+          # Never overwrite a Service that is already set on the issue
+          current=$(gh api "repos/$repo/issues/$number/issue-field-values")
+          if jq -e --argjson id "$field_id" \
+               'any(.[]; .issue_field_id == $id)' <<< "$current" > /dev/null; then
+            echo "Service is already set — leaving it alone"
+            exit 0
+          fi
+
+          payload=$(jq -cn --argjson id "$field_id" --arg v "$service" \
+            '{issue_field_values: [{field_id: $id, value: $v}]}')
+
+          printf '%s' "$payload" | gh api "repos/$repo/issues/$number/issue-field-values" \
+            -X POST \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
+            --input - > /dev/null
+
+          echo "Service set to '$service'"
