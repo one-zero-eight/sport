@@ -8,7 +8,6 @@ on:
       - transferred
 
 env:
-  # Fallback value used when the issue title has no "[Service Name]" prefix.
   DEFAULT_SERVICE_NAME: Sport
 
 jobs:
@@ -34,18 +33,28 @@ jobs:
           # Organization-level issue field that should be populated.
           service_field_name=Service
 
+          # No fallback: an absent or empty DEFAULT_SERVICE_NAME means "no default".
+          default_service_name="${DEFAULT_SERVICE_NAME:-}"
+
           org="$GITHUB_REPOSITORY_OWNER"
           repo="$GITHUB_REPOSITORY"
           number=$(jq -r '.issue.number' "$GITHUB_EVENT_PATH")
           title=$(jq -r '.issue.title' "$GITHUB_EVENT_PATH")
 
-          # "[Sport] Fix standings" -> "Sport"; no prefix -> default
-          service="$DEFAULT_SERVICE_NAME"
+          # "[Sport] Fix standings" -> "Sport"; no usable prefix -> the default.
+          service=""
           if [[ $title =~ ^\[([^]]+)\] ]]; then
-            from_title=${BASH_REMATCH[1]}
-            from_title=${from_title#"${from_title%%[![:space:]]*}"} # trim left
-            from_title=${from_title%"${from_title##*[![:space:]]}"} # trim right
-            [[ -n $from_title ]] && service=$from_title
+            service=${BASH_REMATCH[1]}
+            service=${service#"${service%%[![:space:]]*}"} # trim left
+            service=${service%"${service##*[![:space:]]}"} # trim right
+          fi
+          if [[ -z $service ]]; then
+            service="$default_service_name"
+          fi
+
+          if [[ -z $service ]]; then
+            echo "No service name in the issue title and no default configured — not setting '$service_field_name'"
+            exit 0
           fi
           echo "Resolved service: '$service'"
 
@@ -75,7 +84,7 @@ jobs:
           current=$(gh api "repos/$repo/issues/$number/issue-field-values")
           if jq -e --argjson id "$field_id" \
                'any(.[]; .issue_field_id == $id)' <<< "$current" > /dev/null; then
-            echo "Service is already set — leaving it alone"
+            echo "$service_field_name is already set — leaving it alone"
             exit 0
           fi
 
@@ -87,4 +96,4 @@ jobs:
             -H "X-GitHub-Api-Version: 2026-03-10" \
             --input - > /dev/null
 
-          echo "Service set to '$service'"
+          echo "$service_field_name set to '$service'"
