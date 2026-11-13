@@ -13,7 +13,7 @@ from pydantic import AliasPath, AnyUrl, BaseModel, Field, field_validator
 from starlette import status
 
 from api_v3.dependencies import VerifiedDep
-from api_v3.permissions import is_admin, is_student
+from api_v3.permissions import is_admin, is_student, is_trainer
 from api_v3.utils.semester import get_current_semester
 from sport.models import Attendance, Debt, SelfSportReport, SelfSportType, Semester, Student
 
@@ -50,6 +50,10 @@ class SelfSportReportSchema(BaseModel):
     approval: bool | None
     debt: bool
     semester_id: int
+    semester_name: str = Field(validation_alias=AliasPath("semester", "name"))
+    link: str | None
+    comment: str | None
+    student_comment: str | None
 
     @field_validator("student_name", mode="before")
     @classmethod
@@ -239,13 +243,19 @@ def list_self_sport_reports(
     """
     qs = SelfSportReport.objects.select_related("training_type", "semester", "student__user")
 
-    if is_student(user) and not is_admin(user):
-        if student_id and student_id != user.student_or_none.pk:
+    if not is_admin(user) and not is_trainer(user):
+        student = user.student_or_none
+        if student is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You cannot access self-sport reports.",
+            )
+        if student_id and student_id != student.pk:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You cannot access another student's reports.",
             )
-        qs = qs.filter(student_id=user.student_or_none.pk)
+        qs = qs.filter(student_id=student.pk)
     else:
         if student_id:
             if not Student.objects.filter(pk=student_id).exists():
