@@ -63,10 +63,8 @@ class Reference(models.Model):
         return f"{self.student} {self.uploaded.date()} for {self.semester}"
 
     def save(self, *args, **kwargs):
-        # update flag and approval only when object is created via API
         if not kwargs.get("force_insert"):
             self.hours = max(self.hours, 0)
-            self.approval = self.hours > 0
         return super().save(*args, **kwargs)
 
     def get_submission_url(self) -> tuple[SubmissionType, str]:

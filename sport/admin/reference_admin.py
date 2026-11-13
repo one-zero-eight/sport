@@ -68,6 +68,11 @@ class ReferenceAdmin(DefaultFilterMixIn):
 
     ordering = (F("approval").asc(nulls_first=True), "uploaded")  # ty: ignore[invalid-assignment]
 
+    def save_model(self, request, obj, form, change):
+        # Mark as approved or rejected
+        obj.approval = obj.hours > 0
+        super().save_model(request, obj, form, change)
+
     def reference_image(self, obj):
         return format_html('<a href="{}"><img style="width: 50%" src="{}" /></a>', obj.image.url, obj.image.url)
 

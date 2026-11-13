@@ -1,5 +1,5 @@
 import datetime as dtm
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from django.core.files.base import ContentFile
 from django.db import DatabaseError, transaction
@@ -12,6 +12,7 @@ from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_student
 from api_v3.utils.semester import get_current_semester
 from sport.models import (
+    MedicalGroupHistory,
     MedicalGroupReference,
     MedicalGroupReferenceImage,
     Reference,
@@ -42,6 +43,45 @@ class MedicalGroupReferenceUploadResponseSchema(BaseModel):
     student_id: int
     semester: int = Field(validation_alias="semester_id")
     uploaded: Any
+
+
+ReferenceStatus = Literal["in_review", "approved", "rejected"]
+
+
+def get_reference_status(approval: bool | None) -> ReferenceStatus:
+    if approval is None:
+        return "in_review"
+    return "approved" if approval else "rejected"
+
+
+class MedicalLeaveReferenceSchema(BaseModel):
+    id: int
+    semester_id: int
+    semester_name: str
+    start: dtm.date
+    end: dtm.date
+    hours: int
+    uploaded: dtm.datetime
+    status: ReferenceStatus
+    comment: str | None
+    student_comment: str | None
+
+
+class MedicalGroupReferenceSchema(BaseModel):
+    id: int
+    semester_id: int
+    semester_name: str
+    uploaded: dtm.datetime
+    status: ReferenceStatus
+    comment: str | None
+    student_comment: str | None
+
+
+class MedicalGroupHistorySchema(BaseModel):
+    id: int
+    medical_group_id: int
+    medical_group_name: str
+    changed: dtm.datetime
 
 
 class ReferenceErrors:
@@ -166,3 +206,103 @@ def medical_group_upload(
         )
 
     return MedicalGroupReferenceUploadResponseSchema.model_validate(reference, from_attributes=True)
+
+
+@router.get(
+    "/references/medical-leave",
+    responses={
+        200: {"description": "Get medical leave references"},
+    },
+)
+def get_medical_leave_references(user: VerifiedDep) -> list[MedicalLeaveReferenceSchema]:
+    """
+    Retrieve the current student's medical leave references.
+    """
+    student = user.student_or_none
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only students have medical references",
+        )
+
+    references = Reference.objects.filter(student=student).select_related("semester").order_by("-uploaded", "-id")
+    return [
+        MedicalLeaveReferenceSchema(
+            id=reference.id,
+            semester_id=reference.semester_id,
+            semester_name=reference.semester.name,
+            start=reference.start,
+            end=reference.end,
+            hours=reference.hours,
+            uploaded=reference.uploaded,
+            status=get_reference_status(reference.approval),
+            comment=reference.comment,
+            student_comment=reference.student_comment,
+        )
+        for reference in references
+    ]
+
+
+@router.get(
+    "/references/medical-group",
+    responses={
+        200: {"description": "Get medical group references"},
+    },
+)
+def get_medical_group_references(user: VerifiedDep) -> list[MedicalGroupReferenceSchema]:
+    """
+    Retrieve the current student's medical group references.
+    """
+    student = user.student_or_none
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only students have medical references",
+        )
+
+    references = (
+        MedicalGroupReference.objects.filter(student=student).select_related("semester").order_by("-uploaded", "-id")
+    )
+    return [
+        MedicalGroupReferenceSchema(
+            id=reference.id,
+            semester_id=reference.semester_id,
+            semester_name=reference.semester.name,
+            uploaded=reference.uploaded,
+            status=get_reference_status(reference.resolved),
+            comment=reference.comment,
+            student_comment=reference.student_comment,
+        )
+        for reference in references
+    ]
+
+
+@router.get(
+    "/medical-group-history",
+    responses={
+        200: {"description": "Get medical group history"},
+    },
+)
+def get_medical_group_history(user: VerifiedDep) -> list[MedicalGroupHistorySchema]:
+    """
+    Retrieve the current student's medical group history.
+    """
+    student = user.student_or_none
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only students have medical references",
+        )
+
+    history = (
+        MedicalGroupHistory.objects.filter(student=student).select_related("medical_group").order_by("-changed", "-id")
+    )
+    return [
+        MedicalGroupHistorySchema(
+            id=entry.id,
+            medical_group_id=entry.medical_group_id,
+            medical_group_name=entry.medical_group.name,
+            changed=entry.changed,
+        )
+        for entry in history
+    ]
