@@ -21,8 +21,6 @@ SIDEBAR_SECTIONS = {
         "sport.MeasurementSession",
     ],
     "Info": [
-        "sport.FAQCategory",
-        "sport.FAQElement",
         "sport.MedicalGroup",
         "sport.StudentStatus",
         "sport.Course",

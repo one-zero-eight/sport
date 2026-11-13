@@ -10,8 +10,6 @@ from .enroll import Enroll as Enroll
 from .enums import Gender as Gender
 from .enums import MedicalGroups as MedicalGroups
 from .enums import StudentStatuses as StudentStatuses
-from .faq_category import FAQCategory as FAQCategory
-from .faq_element import FAQElement as FAQElement
 from .fitness_test_exercise import FitnessTestExercise as FitnessTestExercise
 from .fitness_test_grading import FitnessTestGrading as FitnessTestGrading
 from .fitness_test_result import FitnessTestResult as FitnessTestResult

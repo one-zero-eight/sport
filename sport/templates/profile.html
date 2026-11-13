@@ -143,6 +143,18 @@
                             <br>
                             Closing the debt is <b>required to pass the sport course</b>.</p>
                         </div>
+                        {% if curator %}
+                            <p>
+                                <b>Curator:</b>
+                                {% if curator.telegram %}
+                                    <a href="https://t.me/{{ curator.telegram }}">
+                                        {{ curator.name }} (@{{ curator.telegram }})
+                                    </a>
+                                {% else %}
+                                    {{ curator.name }}
+                                {% endif %}
+                            </p>
+                        {% endif %}
                         <h3>Progress</h3>
                         <!-- Better than percantage-->
                         <script type="text/javascript">
@@ -330,51 +342,6 @@
                     {% include "reference.html" %}
                     {% include "med_group_reference.html" %}
                     {% include "self_sport_reference.html" %}
-                {% endif %}
-
-                <!-- FAQ -->
-                {% if student and faq|length != 0%}
-                <hr>
-                <h2>FAQ</h2>
-                <div class="accordion" id="accordion-faq">
-                    <p class="d-flex justify-content-center align-content-between flex-wrap">
-                        {% for category in faq %}
-                            <button class="btn btn-sm btn-outline-dark m-1" type="button" data-toggle="collapse"
-                                    data-target="#category_{{forloop.counter0}}" aria-expanded="false" aria-controls="category_{{forloop.counter0}}">
-                            {{category.name}}
-                            </button>
-                        {% endfor %}
-                    </p>
-                    {% for category in faq %}
-                        <div class="collapse" id="category_{{forloop.counter0}}" data-parent="#accordion-faq">
-                            {% for element in category.values %}
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item">
-                                        <h4 class="btn btn-link btn-block text-left text-reset" type="button" data-toggle="collapse"
-                                            data-target="#a_{{element.id}}" aria-expanded="false" aria-controls="a_{{element.id}}">
-                                            <b>{{element.question}}</b>
-                                        </h4>
-                                        <div id="a_{{element.id}}" class="collapse my-3 text-left">
-                                            {{element.answer|safe}}
-                                        </div>
-                                    </li>
-                                </ul>
-                            {% endfor %}
-                        </div>
-                    {% endfor %}
-                </div>
-                    {% if not student.obj.is_college and student.obj.course is not None and student.obj.course != 4 %}
-                        <p>
-                            <b>Any other questions?</b> Please contact your course curator
-                            {% if student.obj.course == 1 %}
-                                <a href="https://t.me/Littlehunterrr">Anastasia Koroleva</a>
-                            {% elif student.obj.course == 2 %}
-                                <a href="https://t.me/Albina_550">Albina Galimova</a>
-                            {% elif student.obj.course == 3 %}
-                                <a href="https://t.me/yana_bogdanovich">Yana Bogdanovich</a>
-                            {% endif %}
-                        </p>
-                    {% endif %}
                 {% endif %}
 
                 {% if student and not student.obj.is_college %}

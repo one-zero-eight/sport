@@ -1,11 +1,9 @@
-from collections import defaultdict
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from starlette import status
 
 from api_v3.dependencies import VerifiedDep
-from sport.models import FAQElement, MedicalGroup, StudentStatus, TrainingClass
+from sport.models import Course, MedicalGroup, StudentStatus, TrainingClass
 
 router = APIRouter(
     tags=["Info"],
@@ -55,40 +53,37 @@ def list_medical_groups(_user: VerifiedDep) -> list[MedicalGroupSchema]:
     return [MedicalGroupSchema.model_validate(mg, from_attributes=True) for mg in medical_groups]
 
 
-type FAQResponse = dict[str, dict[str, str]]
+class CourseCuratorSchema(BaseModel):
+    course: int
+    curator_name: str | None
+    curator_telegram: str | None
+
+
+def get_curator_name(course: Course) -> str | None:
+    if course.curator is None:
+        return None
+    return course.curator.user.get_full_name() or course.curator.user.email
 
 
 @router.get(
-    "/faq",
+    "/info/curators",
     responses={
-        200: {
-            "description": "FAQ grouped by category",
-            "content": {"application/json": {"example": {"General": {"What is this?": "This is an FAQ."}}}},
-        },
+        200: {"description": "Get course curators"},
     },
 )
-def get_faq(_user: VerifiedDep) -> FAQResponse:
+def list_course_curators(_user: VerifiedDep) -> list[CourseCuratorSchema]:
     """
-    Returns FAQ as:
-    {
-      "Category name": {
-          "Question 1": "Answer 1",
-          "Question 2": "Answer 2"
-      },
-      ...
-    }
+    Retrieve course curators with their Telegram usernames.
     """
-    rows = (
-        FAQElement.objects.select_related("category")
-        .values_list("category__name", "question", "answer")
-        .order_by("category__name", "id")
-    )
-
-    result = defaultdict(dict)
-    for cat_name, q, a in rows:
-        result[cat_name][q] = a
-
-    return result
+    courses = Course.objects.select_related("curator__user").order_by("course")
+    return [
+        CourseCuratorSchema(
+            course=course.course,
+            curator_name=get_curator_name(course),
+            curator_telegram=course.curator_telegram or None,
+        )
+        for course in courses
+    ]
 
 
 class StudentStatusSchema(BaseModel):

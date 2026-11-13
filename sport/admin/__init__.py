@@ -11,7 +11,6 @@ from .attendance_admin import AttendanceAdmin as AttendanceAdmin
 from .course_admin import CourseAdmin as CourseAdmin
 from .debt_admin import DebtAdmin as DebtAdmin
 from .django_group_admin import DjangoGroupAdmin as DjangoGroupAdmin
-from .faq_admin import FAQAdmin as FAQAdmin
 from .fitness_test_exercise_admin import FitnessTestExerciseAdmin as FitnessTestExerciseAdmin
 from .fitness_test_grading_admin import FitnessTestGradingAdmin as FitnessTestGradingAdmin
 from .fitness_test_result_admin import FitnessTestResultAdmin as FitnessTestResultAdmin

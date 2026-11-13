@@ -7,7 +7,6 @@ from rest_framework.decorators import permission_classes
 
 from api_v1.crud import (
     get_brief_hours,
-    get_faq,
     get_negative_hours,
     get_ongoing_semester,
     get_sports,
@@ -17,7 +16,7 @@ from api_v1.crud import (
 )
 from api_v1.permissions import IsStudent
 from sport.forms.medical import MedicalGroupReferenceForm
-from sport.models import Debt, MedicalGroupReference, MedicalGroupReferenceImage, Student
+from sport.models import Course, Debt, MedicalGroupReference, MedicalGroupReferenceImage, Student
 from sport.utils import set_session_notification
 
 
@@ -68,8 +67,19 @@ def profile_view(request, **kwargs):
             resolved=None,
         ).exists()
         ongoing_semester = get_student_hours(student.pk)["ongoing_semester"]
+
+        curator = None
+        if student.course is not None:
+            course = Course.objects.select_related("curator__user").filter(pk=student.course).first()
+            if course is not None and course.curator is not None:
+                curator = {
+                    "name": course.curator.user.get_full_name() or course.curator.user.email,
+                    "telegram": (course.curator_telegram or "").removeprefix("@"),
+                }
+
         context.update(
             {
+                "curator": curator,
                 "student": {
                     "student_id": student.pk,
                     "sport_groups": student_groups_parsed,
@@ -89,7 +99,6 @@ def profile_view(request, **kwargs):
                         + ongoing_semester["hours_self_debt"]
                     ),
                 },
-                "faq": get_faq(),
             }
         )
 

@@ -23,6 +23,7 @@ class StudentInfoSchema(BaseModel):
     student_status: str
     medical_group: str
     is_college: bool
+    course: int | None
 
 
 class GroupInfoSchema(BaseModel):
@@ -53,6 +54,7 @@ class UserSchema(BaseModel):
                 student_status=user.student_or_none.student_status.name,
                 medical_group=user.student_or_none.medical_group.name,
                 is_college=user.student_or_none.is_college,
+                course=user.student_or_none.course,
             )
 
         if is_trainer(user):
