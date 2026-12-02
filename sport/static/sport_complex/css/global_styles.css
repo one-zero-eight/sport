@@ -92,3 +92,96 @@
     font-size: 11pt;
     color: #555;
 }
+
+.visit-error {
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: #fdecea;
+    color: #b3261e;
+    font-weight: 500;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.person-row {
+    display: flex;
+    align-items: center;
+    margin: 0;
+}
+
+.visit-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #2e7d32;
+    cursor: pointer;
+}
+
+.visit-row--static {
+    cursor: default;
+}
+
+.visit-row.is-pending {
+    pointer-events: none;
+}
+
+.visit-checkbox,
+.visit-spinner,
+.visit-success,
+.visit-spacer {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.visit-checkbox {
+    margin: 0;
+    accent-color: #2e7d32;
+    cursor: pointer;
+}
+
+.visit-spinner {
+    border: 2px solid #cfd8dc;
+    border-top-color: #2e7d32;
+    border-radius: 50%;
+    animation: visit-spin 0.8s linear infinite;
+}
+
+.visit-success {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2e7d32;
+    font-size: 18px;
+    line-height: 18px;
+}
+
+.visit-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.person-badge {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--LightBlue);
+    color: #44536f;
+    font-size: 9pt;
+    font-weight: 500;
+}
+
+.empty {
+    color: #999;
+    font-style: italic;
+}
+
+@keyframes visit-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

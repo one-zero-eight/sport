@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from sport.models import Attendance, Enroll, Group, MedicalGroupHistory, Training, TrainingCheckIn
+from sport.models import Attendance, Enroll, Group, MedicalGroupHistory, Training, TrainingCheckIn, TrainingVisit
 
 
 class ViewMedicalGroupHistoryInline(admin.TabularInline):
@@ -147,3 +147,29 @@ class ViewTrainingCheckInInline(admin.TabularInline):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class ViewTrainingVisitInline(admin.TabularInline):
+    model = TrainingVisit
+    fields = ("visited_at", "training")
+    readonly_fields = ("visited_at", "training")
+    extra = 0
+    ordering = ("-visited_at",)
+    classes = ("collapse",)
+
+    def has_add_permission(self, request, obj):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related(
+                "training__group__semester",
+                "training__group__sport",
+                "training__training_class",
+            )
+        )

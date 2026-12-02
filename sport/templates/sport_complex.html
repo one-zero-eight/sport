@@ -26,6 +26,12 @@
         <button onclick="window.location.reload()">Обновить</button>
     </div>
 
+    <div id="visit-error" class="visit-error" hidden></div>
+
+    <form id="csrf-form" hidden>
+        {% csrf_token %}
+    </form>
+
     {% for training in today_schedule_with_checkins %}
         <div class="training">
             <div class="title">
@@ -34,29 +40,57 @@
                 <span>({{ training.location }})</span>
             </div>
             <div class="checkins">
-                {% if training.trainers|length == 1 %}
-                    <p><strong>Тренер:</strong> <span style="color: #2e7d32;">✔ {{ training.trainers.0 }}</span></p>
-                {% elif training.trainers|length > 1 %}
-                    <p><strong>Тренеры:</strong></p>
-                    {% for formatted_trainer in training.trainers %}
-                        <p style="color: #2e7d32; margin-left: 10px;">✔ {{ formatted_trainer }}</p>
+                {% if training.trainers %}
+                    <p><strong>Тренер{% if training.trainers|length > 1 %}ы{% endif %}:</strong></p>
+                    {% for trainer in training.trainers %}
+                        {% if trainer.student_id %}
+                            <div class="person-row">
+                                <label class="visit-row">
+                                    <input
+                                        type="checkbox"
+                                        class="visit-checkbox"
+                                        data-training-id="{{ training.training_id }}"
+                                        data-student-id="{{ trainer.student_id }}"
+                                        {% if trainer.visited %}checked{% endif %}
+                                    >
+                                    <span class="visit-spinner" hidden></span>
+                                    <span class="visit-success" hidden>✔</span>
+                                    <span class="visit-name">{{ trainer.name }}</span>
+                                    {% if trainer.is_always_allow %}<span class="person-badge">основная команда</span>{% endif %}
+                                </label>
+                            </div>
+                        {% else %}
+                            <div class="person-row">
+                                <div class="visit-row visit-row--static">
+                                    <span class="visit-spacer"></span>
+                                    <span class="visit-name">{{ trainer.name }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
                     {% endfor %}
                 {% endif %}
 
                 <hr>
 
-                {% if training.always_allow %}
-                    <p><strong>Всегда пропускать (основная команда):</strong></p>
-                    {% for person in training.always_allow %}
-                        <p style="color: #2e7d32;">✔ {{ person }}</p>
-                    {% endfor %}
-                {% endif %}
-
-                <p><strong>Отметились на занятие:</strong></p>
-                {% for formatted_student in training.checkins %}
-                    <p style="color: #2e7d32;">✔ {{ formatted_student }}</p>
+                <p><strong>Студенты:</strong></p>
+                {% for student in training.students %}
+                    <div class="person-row">
+                        <label class="visit-row">
+                            <input
+                                type="checkbox"
+                                class="visit-checkbox"
+                                data-training-id="{{ training.training_id }}"
+                                data-student-id="{{ student.id }}"
+                                {% if student.visited %}checked{% endif %}
+                            >
+                            <span class="visit-spinner" hidden></span>
+                            <span class="visit-success" hidden>✔</span>
+                            <span class="visit-name">{{ student.name }}</span>
+                            {% if student.is_always_allow %}<span class="person-badge">основная команда</span>{% endif %}
+                        </label>
+                    </div>
                 {% empty %}
-                    <p style="color: #999; font-style: italic;">Пока никто не отметился</p>
+                    <p class="empty">Пока никто не отметился</p>
                 {% endfor %}
             </div>
         </div>
@@ -65,9 +99,83 @@
 </div>
 
 <script>
-    setInterval(() => {
-        window.location.reload(); // Automatically reload page
-    }, 3 * 60 * 1000); // Every 3 minutes
+    (() => {
+        const visitUrl = "{% url 'sport-complex-visit' %}";
+        const csrfToken = document.querySelector("#csrf-form input[name=csrfmiddlewaretoken]").value;
+        const errorBox = document.getElementById("visit-error");
+        let errorTimeout;
+
+        const showError = (message) => {
+            errorBox.textContent = message;
+            errorBox.hidden = false;
+            clearTimeout(errorTimeout);
+            errorTimeout = setTimeout(() => {
+                errorBox.hidden = true;
+            }, 8000);
+        };
+
+        document.querySelectorAll(".visit-checkbox").forEach((checkbox) => {
+            checkbox.addEventListener("change", async () => {
+                const row = checkbox.closest(".visit-row");
+                const spinner = row.querySelector(".visit-spinner");
+                const success = row.querySelector(".visit-success");
+                const previousState = !checkbox.checked;
+                const visited = checkbox.checked;
+
+                row.classList.add("is-pending");
+                checkbox.disabled = true;
+                checkbox.hidden = true;
+                spinner.hidden = false;
+                success.hidden = true;
+
+                try {
+                    const response = await fetch(visitUrl, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken,
+                        },
+                        body: JSON.stringify({
+                            training_id: Number(checkbox.dataset.trainingId),
+                            student_id: Number(checkbox.dataset.studentId),
+                            visited,
+                        }),
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || !payload.ok) {
+                        throw new Error(payload.error || "Не удалось сохранить отметку");
+                    }
+
+                    spinner.hidden = true;
+                    if (!visited) {
+                        checkbox.hidden = false;
+                        checkbox.disabled = false;
+                        row.classList.remove("is-pending");
+                        return;
+                    }
+
+                    success.hidden = false;
+                    setTimeout(() => {
+                        success.hidden = true;
+                        checkbox.hidden = false;
+                        checkbox.disabled = false;
+                        row.classList.remove("is-pending");
+                    }, 5000);
+                } catch (error) {
+                    checkbox.checked = previousState;
+                    spinner.hidden = true;
+                    checkbox.hidden = false;
+                    checkbox.disabled = false;
+                    row.classList.remove("is-pending");
+                    showError(error.message);
+                }
+            });
+        });
+
+        setInterval(() => {
+            window.location.reload(); // Automatically reload page
+        }, 3 * 60 * 1000); // Every 3 minutes
+    })();
 </script>
 
 </body>

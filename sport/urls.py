@@ -9,6 +9,7 @@ urlpatterns = [
     path("profile/", profile_view, name="profile"),
     path("analytics/", analytics_view, name="analytics"),
     path("sport-complex/", sport_complex_view, name="sport-complex"),
+    path("sport-complex/visits/", sport_complex_visit_view, name="sport-complex-visit"),
     # path('category/', category_view, name='category'),
     path("fitness_test/", fitness_test_view, name="fitness_test"),
     path("fitness_test/new", fitness_test_session_new_view, name="fitness_test_session_new"),

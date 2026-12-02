@@ -34,4 +34,5 @@ from .trainer_admin import TrainerAdmin as TrainerAdmin
 from .training_admin import TrainingAdmin as TrainingAdmin
 from .training_check_in_admin import TrainingCheckInAdmin as TrainingCheckInAdmin
 from .training_class_admin import TrainingClassAdmin as TrainingClassAdmin
+from .training_visit_admin import TrainingVisitAdmin as TrainingVisitAdmin
 from .user_admin import UserAdmin as UserAdmin

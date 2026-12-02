@@ -10,3 +10,4 @@ from .login import login_redirect as login_redirect
 from .profile import process_med_group_form as process_med_group_form
 from .profile import profile_view as profile_view
 from .sport_complex import sport_complex_view as sport_complex_view
+from .sport_complex import sport_complex_visit_view as sport_complex_visit_view

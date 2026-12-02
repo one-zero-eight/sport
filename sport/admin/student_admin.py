@@ -23,14 +23,28 @@ from sport.models import (
 )
 from sport.signals import get_or_create_student_group
 
-from .admin_inlines import AddAttendanceInline, ViewAttendanceInline, ViewMedicalGroupHistoryInline
+from .admin_inlines import (
+    AddAttendanceInline,
+    ViewAttendanceInline,
+    ViewMedicalGroupHistoryInline,
+    ViewTrainingVisitInline,
+)
 from .admin_site import site
 from .admin_utils import DefaultFilterMixIn, user__role
+
+
+class CollapsedViewAttendanceInline(ViewAttendanceInline):
+    classes = ("collapse",)
+
+
+class CollapsedAddAttendanceInline(AddAttendanceInline):
+    classes = ("collapse",)
 
 
 class FitnessTestExcerciseInline(admin.TabularInline):
     model = FitnessTestResult
     extra = 0
+    classes = ("collapse",)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "semester":
@@ -286,7 +300,13 @@ class StudentAdmin(HijackUserAdminMixin, ImportExportActionModelAdmin, DefaultFi
 
     ordering = ("user__first_name", "user__last_name")
 
-    inlines = (ViewMedicalGroupHistoryInline, ViewAttendanceInline, AddAttendanceInline, FitnessTestExcerciseInline)
+    inlines = (
+        ViewMedicalGroupHistoryInline,
+        CollapsedViewAttendanceInline,
+        CollapsedAddAttendanceInline,
+        FitnessTestExcerciseInline,
+        ViewTrainingVisitInline,
+    )
 
     # https://stackoverflow.com/a/66730984
     def change_view(self, request, object_id, form_url="", extra_context=None):
@@ -296,7 +316,7 @@ class StudentAdmin(HijackUserAdminMixin, ImportExportActionModelAdmin, DefaultFi
             pass
         else:
             if obj.medical_group.name == "Medical checkup not passed":
-                self.inlines = (ViewAttendanceInline,)  # ty: ignore[invalid-attribute-access]
+                self.inlines = (CollapsedViewAttendanceInline, ViewTrainingVisitInline)  # ty: ignore[invalid-attribute-access]
         return super().change_view(request, object_id, form_url, extra_context)
 
     def get_queryset(self, request):

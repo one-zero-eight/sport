@@ -36,6 +36,7 @@ from .training import Training as Training
 from .training_checkin import TrainingCheckIn as TrainingCheckIn
 from .training_class import TrainingClass as TrainingClass
 from .training_reminder import TrainingReminder as TrainingReminder
+from .training_visit import TrainingVisit as TrainingVisit
 
 DjangoGroup.add_to_class(
     "verbose_name",
