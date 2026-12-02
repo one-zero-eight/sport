@@ -40,10 +40,14 @@ class AddFitnessTestResultInline(FitnessTestResultInline):
 @admin.register(FitnessTestSession, site=site)
 class FitnessTestSessionAdmin(admin.ModelAdmin):
     autocomplete_fields = ("teacher",)
+    raw_id_fields = ("training", "created_by")
 
     list_display = (
         "date",
+        "semester",
         "teacher",
+        "training",
+        "created_by",
     )
 
     inlines = (FitnessTestResultInline, AddFitnessTestResultInline)

@@ -58,6 +58,7 @@ class FitnessTestStudentSessionResultSchema(BaseModel):
     total_score: int
     max_score: int
     passed: bool
+    is_complete: bool
 
 
 def build_fitness_test_session_result(
@@ -66,6 +67,8 @@ def build_fitness_test_session_result(
     student: Student,
     ongoing_semester_id: int | None,
 ) -> FitnessTestStudentSessionResultSchema:
+    # Empty results retain session membership but are not graded attempts.
+    results = [result for result in results if result.value is not None]
     exercise_results = [
         FitnessTestExerciseResultSchema(
             exercise_id=result.exercise_id,
@@ -90,12 +93,19 @@ def build_fitness_test_session_result(
     else:
         grade = grade and total_score >= session.semester.points_fitness_test
 
+    is_complete = True
+    if session.created_by_id is not None or session.training_id is not None:
+        expected_ids = {exercise.pk for exercise in session.semester.fitnesstestexercise_set.all()}
+        result_ids = {result.exercise_id for result in results if result.value is not None}
+        is_complete = bool(expected_ids) and expected_ids == result_ids
+
     return FitnessTestStudentSessionResultSchema(
         session=FitnessTestSessionSchema.model_validate(session, from_attributes=True),
         exercise_results=exercise_results,
         total_score=total_score,
         max_score=max_score,
-        passed=grade,
+        passed=grade and is_complete,
+        is_complete=is_complete,
     )
 
 
@@ -205,7 +215,10 @@ def get_student_specific_semester_history(
         )
 
     sessions = list(
-        FitnessTestSession.objects.filter(semester=semester).select_related("semester").order_by("-date", "-id")
+        FitnessTestSession.objects.filter(semester=semester)
+        .select_related("semester", "teacher__user")
+        .prefetch_related("semester__fitnesstestexercise_set")
+        .order_by("-date", "-id")
     )
     by_session_id: dict[int, list[FitnessTestResult]] = defaultdict(list)
     if sessions:
@@ -317,7 +330,8 @@ def get_student_all_semesters_history(
 
     sessions = list(
         FitnessTestSession.objects.filter(semester_id__in=semester_ids)
-        .select_related("semester")
+        .select_related("semester", "teacher__user")
+        .prefetch_related("semester__fitnesstestexercise_set")
         .order_by("semester_id", "-date", "-id")
     )
     by_session_id: dict[int, list[FitnessTestResult]] = defaultdict(list)

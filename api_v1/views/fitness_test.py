@@ -74,6 +74,8 @@ def get_sessions(request, **kwargs):
         sessions = FitnessTestSession.objects.all()
     else:
         sessions = FitnessTestSession.objects.filter(semester_id=semester_id)
+    # New sessions are managed by the scoped v3 API, not the legacy editor.
+    sessions = sessions.filter(created_by__isnull=True, training__isnull=True)
 
     return Response(FitnessTestSessionSerializer(sessions, many=True).data)
 
@@ -82,7 +84,7 @@ def get_sessions(request, **kwargs):
 @api_view(["GET"])
 @permission_classes([IsStudent])
 def get_result(request, **kwargs):
-    results = FitnessTestResult.objects.filter(student_id=request.user.student.user_id)
+    results = FitnessTestResult.objects.filter(student_id=request.user.student.user_id, value__isnull=False)
     student = Student.objects.get(user__id=request.user.student.user_id)
     if not len(results):
         return Response(status=status.HTTP_404_NOT_FOUND)
@@ -135,6 +137,12 @@ def get_result(request, **kwargs):
 @api_view(["GET"])
 @permission_classes([IsTrainer | IsSuperUser])
 def get_session_info(request, session_id, **kwargs):
+    if (
+        FitnessTestSession.objects.filter(pk=session_id)
+        .filter(Q(created_by__isnull=False) | Q(training__isnull=False))
+        .exists()
+    ):
+        return Response({"detail": "Use the fitness test editor in InNoHassle"}, status=status.HTTP_403_FORBIDDEN)
     results_dict = defaultdict(list)
     for result in FitnessTestResult.objects.filter(session_id=session_id):
         results_dict[result.exercise.id].append(result)
@@ -208,7 +216,11 @@ def suggest_fitness_test_student(request, **kwargs):
 
     suggested_students = get_email_name_like_students(
         serializer.validated_data["term"],
-        requirement=(~Q(fitnesstestresult__exercise__semester=get_ongoing_semester())),
+        requirement=~Q(
+            pk__in=FitnessTestResult.objects.filter(
+                exercise__semester=get_ongoing_semester(), value__isnull=False
+            ).values("student_id")
+        ),
     )
     return Response(
         [

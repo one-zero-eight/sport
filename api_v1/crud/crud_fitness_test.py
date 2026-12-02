@@ -1,5 +1,7 @@
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 
 from sport.models import (
     FitnessTestExercise,
@@ -17,8 +19,9 @@ def get_exercises_crud(semester_id):
         return list(FitnessTestExercise.objects.all())
 
 
+@transaction.atomic
 def post_student_exercises_result_crud(semester, retake, results, session_id, teacher):
-    session, _created = FitnessTestSession.objects.get_or_create(
+    session, _created = FitnessTestSession.objects.select_for_update().get_or_create(
         id=session_id,
         defaults={
             "semester": semester,
@@ -27,6 +30,9 @@ def post_student_exercises_result_crud(semester, retake, results, session_id, te
             "date": timezone.now(),
         },
     )
+
+    if session.created_by_id is not None or session.training_id is not None:
+        raise PermissionDenied("Use the fitness test editor in InNoHassle")
 
     for res in results:
         student = Student.objects.get(user__id=res["student_id"])

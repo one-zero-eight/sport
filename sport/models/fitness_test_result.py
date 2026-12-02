@@ -20,11 +20,10 @@ class FitnessTestResult(models.Model):
 
     value = models.IntegerField(null=True, blank=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["session", "student", "exercise"], name="unique_fitness_session_result")
+        ]
+
     def __str__(self):
         return f"{self.student} — {self.exercise}: {self.value}"
-
-    # TODO: think about constarints
-    # class Meta:
-    #     constraints = [
-    #         models.UniqueConstraint(fields=['student', 'exercise'], name='student_exercise')
-    #     ]
