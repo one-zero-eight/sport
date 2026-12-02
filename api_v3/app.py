@@ -3,6 +3,7 @@ from fastapi_swagger import patch_fastapi
 from starlette.middleware.cors import CORSMiddleware
 
 import api_v3.docs as docs
+from api_v3.database import DatabaseAPIRoute, DjangoDatabaseMiddleware
 
 app = FastAPI(
     title=docs.TITLE,
@@ -25,7 +26,10 @@ app = FastAPI(
     swagger_ui_oauth2_redirect_url=None,
 )
 
+# Also cover endpoints registered directly on the app, not just included routers.
+app.router.route_class = DatabaseAPIRoute
 patch_fastapi(app)
+app.add_middleware(DjangoDatabaseMiddleware)
 
 # CORS settings
 app.add_middleware(

@@ -1,16 +1,17 @@
 from collections.abc import Iterable
 
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel
 from starlette import status
 
 from accounts.models import User
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_admin, is_student, is_trainer
 from api_v3.utils.semester import get_current_semester
 from sport.models import Group
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Users"],
     responses={
         401: {"description": "Invalid token"},

@@ -1,11 +1,12 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from sport.models import Course, MedicalGroup, StudentStatus, TrainingClass
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Info"],
     responses={
         401: {"description": "Invalid token"},

@@ -1,14 +1,15 @@
 import datetime as dtm
 
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.utils.semester import get_current_semester
 from sport.models import Semester
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Semesters"],
     responses={
         401: {"description": "Invalid token"},

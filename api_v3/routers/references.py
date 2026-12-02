@@ -4,10 +4,11 @@ from typing import Annotated, Any, Literal
 from django.core.files.base import ContentFile
 from django.db import DatabaseError, transaction
 from django.utils.timezone import make_naive
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_student
 from api_v3.utils.semester import get_current_semester
@@ -18,7 +19,7 @@ from sport.models import (
     Reference,
 )
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["References"],
     responses={
         401: {"description": "Invalid token"},

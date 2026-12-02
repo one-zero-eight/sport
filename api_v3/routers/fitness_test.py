@@ -4,10 +4,11 @@ from typing import Annotated, Any
 
 from django.db.models import Q
 from django.utils import timezone
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_admin, is_trainer
 from api_v3.utils.search import search_students
@@ -19,7 +20,7 @@ from sport.models import (
     Semester,
 )
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Fitness test"],
     responses={
         401: {"description": "Invalid token"},

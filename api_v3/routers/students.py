@@ -2,17 +2,18 @@ import datetime as dtm
 from collections import defaultdict
 
 from django.db.models import F, Q
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_student
 from api_v3.routers.fitness_test import FitnessTestSessionSchema
 from api_v3.utils.semester import get_current_semester
 from sport.models import FitnessTestGrading, FitnessTestResult, FitnessTestSession, Group, Semester, Student
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Students"],
     responses={
         401: {"description": "Invalid token"},

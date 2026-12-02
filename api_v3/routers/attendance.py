@@ -10,12 +10,13 @@ from django.db.models import F, IntegerField, OuterRef, Q
 from django.db.models.expressions import ExpressionWrapper, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette import status
 
 from accounts.models import User
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_admin, is_trainer_of_group
 from api_v3.utils.search import search_students
@@ -82,7 +83,7 @@ def _get_students_grades(training_id: int) -> list[dict]:
     return rows
 
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Trainings attendance"],
     responses={
         401: {"description": "Invalid token"},

@@ -4,10 +4,11 @@ from typing import Annotated
 from django.conf import settings
 from django.db.models import Count, Q
 from django.utils import timezone
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import HTTPException, Query
 from starlette import status
 
 from api_v1.crud.crud_training import can_check_in
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_admin, is_student, is_trainer
 from api_v3.routers.trainings import TrainingInfoPersonalSchema, TrainingInfoSchema
@@ -15,7 +16,7 @@ from api_v3.utils.semester import get_current_semester
 from api_v3.utils.student_group_access import education_level_q_for_training_group
 from sport.models import Training, TrainingCheckIn
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Trainings schedule"],
     responses={
         401: {"description": "Invalid token"},

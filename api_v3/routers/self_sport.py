@@ -8,16 +8,17 @@ import requests
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.utils import timezone
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import HTTPException, Query
 from pydantic import AliasPath, AnyUrl, BaseModel, Field, field_validator
 from starlette import status
 
+from api_v3.database import DatabaseAPIRouter
 from api_v3.dependencies import VerifiedDep
 from api_v3.permissions import is_admin, is_student, is_trainer
 from api_v3.utils.semester import get_current_semester
 from sport.models import Attendance, Debt, SelfSportReport, SelfSportType, Semester, Student
 
-router = APIRouter(
+router = DatabaseAPIRouter(
     tags=["Self sport"],
     responses={
         401: {"description": "Invalid token"},
